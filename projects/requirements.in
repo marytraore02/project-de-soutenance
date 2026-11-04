@@ -1,0 +1,49 @@
+# Core API
+fastapi
+uvicorn[standard]
+
+# Database
+SQLAlchemy
+asyncpg
+psycopg2-binary
+alembic
+minio
+
+# Caching / Queues / PubSub
+redis
+aioredis
+
+# Kafka
+aiokafka
+kafka-python
+python-snappy  # Codec de compression pour Kafka
+
+# Analytics / Data
+numpy
+pandas
+python-dateutil
+
+# Config & Validation
+pydantic
+pydantic-settings
+python-dotenv
+email-validator
+
+# HTTP Clients
+httpx
+requests
+
+
+# Monitoring / Misc
+psutil
+prometheus-client  # Pour les métriques Prometheus
+
+# Timezones
+tzdata
+tzlocal
+
+# Optional: ClickHouse
+clickhouse-driver
+clickhouse-connect
+
+
