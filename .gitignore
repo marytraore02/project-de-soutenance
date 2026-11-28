@@ -24,4 +24,4 @@ projects/env/
 *.tmp
 *.env
 *.pyc
-
+.python-version
