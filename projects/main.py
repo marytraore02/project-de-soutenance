@@ -57,7 +57,7 @@ async def lifespan(app: FastAPI):
     logger.info("Pool de connexions de la base de données fermé.")
 
     logger.info("🟢 Fermeture complète de l'application terminée.")
-
+ 
 
 
 app = FastAPI(
