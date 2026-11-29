@@ -129,14 +129,16 @@ public class UxFrictionJob {
             "    http_status INT,",
             "    is_offline_buffered BOOLEAN",
             ") WITH (",
-            "    'connector' = 'jdbc',",
+            "    'connector' = 'clickhouse',",
             "    'url' = '" + CH_JDBC_URL + "',",
+            "    'database-name' = 'ux_analytics',",
             "    'table-name' = 'raw_events',",
             "    'driver' = 'com.clickhouse.jdbc.ClickHouseDriver',",
             "    'username' = '" + CH_USER + "',",
             "    'password' = '" + CH_PASSWORD + "',",
-            "    'sink.buffer-flush.max-rows' = '5000',",
-            "    'sink.buffer-flush.interval' = '1s'",
+            "    'sink.batch-size' = '500',",
+            "    'sink.flush-interval' = '1000',",
+            "    'sink.max-retries' = '3'",
             ")");
     }
 
@@ -156,14 +158,16 @@ public class UxFrictionJob {
             "    occurrence_count BIGINT,",
             "    avg_load_time_ms FLOAT",
             ") WITH (",
-            "    'connector' = 'jdbc',",
+            "    'connector' = 'clickhouse',",
             "    'url' = '" + CH_JDBC_URL + "',",
+            "    'database-name' = 'ux_analytics',",
             "    'table-name' = 'ux_frictions',",
             "    'driver' = 'com.clickhouse.jdbc.ClickHouseDriver',",
             "    'username' = '" + CH_USER + "',",
             "    'password' = '" + CH_PASSWORD + "',",
-            "    'sink.buffer-flush.max-rows' = '1000',",
-            "    'sink.buffer-flush.interval' = '2s'",
+            "    'sink.batch-size' = '500',",
+            "    'sink.flush-interval' = '1000',",
+            "    'sink.max-retries' = '3'",
             ")");
     }
 

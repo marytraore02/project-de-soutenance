@@ -43,17 +43,20 @@ projects/__pycahe__/
 projects/__init__.py
 projects/.ipynb_checkpoints/
 projects/generateur/data
+flink/target/
+flink/target/*
+flink/packages/
 
 # ─── Java / Maven ────────────────────────────────────────────────────────────
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-dependency-reduced-pom.xml
-.flattened-pom.xml
-*.class
-*.jar
-!.mvn/wrapper/*.jar
+flink/target/
+flink/!.mvn/wrapper/maven-wrapper.jar
+flink/!**/src/main/**/target/
+flink/!**/src/test/**/target/
+flink/dependency-reduced-pom.xml
+flink/.flattened-pom.xml
+flink/*.class
+flink/*.jar
+flink/!.mvn/wrapper/*.jar
 
 # ─── IDEs ────────────────────────────────────────────────────────────────────
 .idea/
