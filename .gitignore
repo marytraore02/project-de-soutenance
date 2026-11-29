@@ -42,7 +42,7 @@ projects/**/__pycache__/
 projects/__pycahe__/
 projects/__init__.py
 projects/.ipynb_checkpoints/
-projects/generateur/
+projects/generateur/data
 
 # ─── Java / Maven ────────────────────────────────────────────────────────────
 target/
