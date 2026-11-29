@@ -6,51 +6,17 @@ import org.apache.flink.table.api.EnvironmentSettings;
 import org.apache.flink.table.api.TableEnvironment;
 import org.apache.flink.table.api.TableResult;
 
-/**
- * UxFrictionJob — job Flink de détection des frictions UX.
- * <p>
- * Pipeline : Kafka (topic {@code ux-events})  →  Flink (Table API/SQL)  →  ClickHouse.
- * <p>
- * Le job lit les événements UX produits par le producer Python, les (éventuellement)
- * persiste en brut dans ClickHouse, puis détecte deux règles de frictions sur des
- * fenêtres tumblantes de 10 secondes :
- *   1. Rage Clicks : ≥ 4 clics sur un même élément dans une session et une fenêtre
- *   2. Latence critique ou erreur HTTP : load_time_ms > 5000 ou http_status ≥ 400
- * <p>
- * Toute la configuration est externalisée via variables d'environnement (valeurs par
- * défaut adaptées à l'exécution dans Docker sur le réseau {@code shared_network_local}).
- *
- * <h3>Variables d'environnement</h3>
- * <table>
- *   <tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr>
- *   <tr><td>{@code KAFKA_BOOTSTRAP_SERVERS}</td><td>{@code kafka:9092}</td><td>Broker Kafka (interne Docker)</td></tr>
- *   <tr><td>{@code KAFKA_TOPIC_UX}</td><td>{@code ux-events}</td><td>Topic source lu par Flink</td></tr>
- *   <tr><td>{@code KAFKA_GROUP_ID}</td><td>{@code flink-ux-analyzer}</td><td>Groupe consommateur Kafka</td></tr>
- *   <tr><td>{@code CLICKHOUSE_JDBC_URL}</td><td>{@code jdbc:clickhouse://clickhouse:8123/ux_analytics}</td><td>JDBC ClickHouse</td></tr>
- *   <tr><td>{@code CLICKHOUSE_USER}</td><td>{@code default}</td><td>Utilisateur ClickHouse</td></tr>
- *   <tr><td>{@code CLICKHOUSE_PASSWORD}</td><td>(vide)</td><td>Mot de passe ClickHouse</td></tr>
- *   <tr><td>{@code FLINK_PARALLELISM}</td><td>{@code 2}</td><td>Parallélisme du job</td></tr>
- *   <tr><td>{@code FLINK_CHECKPOINT_INTERVAL}</td><td>{@code 30s}</td><td>Intervalle de checkpoint (EXACTLY_ONCE)</td></tr>
- *   <tr><td>{@code FLINK_ENABLE_RAW_SINK}</td><td>{@code true}</td><td>Écriture des événements bruts vers ClickHouse</td></tr>
- * </table>
- *
- * <h3>Build &amp; exécution</h3>
- * <pre>
- *   cd flink
- *   mvn clean package
- *   # Soumettre sur le cluster Flink (jobmanager:8082) :
- *   ./bin/flink run -c org.apache.flink.UxFrictionJob target/flink-1.0-SNAPSHOT.jar
- * </pre>
- */
+
 public class UxFrictionJob {
 
     private static final Logger LOG = LoggerFactory.getLogger(UxFrictionJob.class);
 
     /* ─── Configuration (env, valeurs par défaut pour Docker) ─── */
-    private static final String KAFKA_BOOTSTRAP = env("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092");
+    private static final String KAFKA_BOOTSTRAP = env("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092");
     private static final String KAFKA_TOPIC = env("KAFKA_TOPIC_UX", "ux-events");
     private static final String KAFKA_GROUP = env("KAFKA_GROUP_ID", "flink-ux-analyzer");
-    private static final String CH_JDBC_URL = env("CLICKHOUSE_JDBC_URL", "jdbc:clickhouse://clickhouse:8123/ux_analytics");
+    // private static final String CH_JDBC_URL = env("CLICKHOUSE_JDBC_URL", "jdbc:clickhouse://clickhouse:8123/ux_analytics");
+    private static final String CH_JDBC_URL = env("CLICKHOUSE_JDBC_URL", "clickhouse://clickhouse:8123");
     private static final String CH_USER = env("CLICKHOUSE_USER", "default");
     private static final String CH_PASSWORD = env("CLICKHOUSE_PASSWORD", "");
     private static final int PARALLELISM = Integer.parseInt(env("FLINK_PARALLELISM", "2"));
@@ -114,8 +80,8 @@ public class UxFrictionJob {
             "    event_id STRING,",
             "    session_id STRING,",
             "    user_id STRING,",
-            "    timestamp_client STRING,",
-            "    timestamp_server STRING,",
+            "    timestamp_client TIMESTAMP(3),",
+            "    timestamp_server TIMESTAMP(3),",
             "    platform STRING,",
             "    device_tier STRING,",
             "    network_type STRING,",
@@ -133,7 +99,6 @@ public class UxFrictionJob {
             "    'url' = '" + CH_JDBC_URL + "',",
             "    'database-name' = 'ux_analytics',",
             "    'table-name' = 'raw_events',",
-            "    'driver' = 'com.clickhouse.jdbc.ClickHouseDriver',",
             "    'username' = '" + CH_USER + "',",
             "    'password' = '" + CH_PASSWORD + "',",
             "    'sink.batch-size' = '500',",
@@ -162,7 +127,6 @@ public class UxFrictionJob {
             "    'url' = '" + CH_JDBC_URL + "',",
             "    'database-name' = 'ux_analytics',",
             "    'table-name' = 'ux_frictions',",
-            "    'driver' = 'com.clickhouse.jdbc.ClickHouseDriver',",
             "    'username' = '" + CH_USER + "',",
             "    'password' = '" + CH_PASSWORD + "',",
             "    'sink.batch-size' = '500',",
@@ -173,7 +137,14 @@ public class UxFrictionJob {
 
     /* ─── DML : une seule déclaration STATEMENT SET (lecture Kafka partagée) ─── */
     private static String jobDml() {
-        String rawSelect = "SELECT " + String.join(", ", RAW_COLUMNS) + " FROM kafka_ux_source";
+        String rawSelect = "SELECT "
+            + "event_id, session_id, user_id, "
+            + "TO_TIMESTAMP(REPLACE(REPLACE(timestamp_client, 'T', ' '), 'Z', '')) AS timestamp_client, "
+            + "TO_TIMESTAMP(REPLACE(REPLACE(timestamp_server, 'T', ' '), 'Z', '')) AS timestamp_server, "
+            + "platform, device_tier, network_type, operator, country, "
+            + "event_type, page_url, element_id, load_time_ms, payload_size_kb, "
+            + "http_status, is_offline_buffered "
+            + "FROM kafka_ux_source";
         String rawInsert = ENABLE_RAW_SINK
             ? "INSERT INTO clickhouse_raw_sink " + rawSelect + ";"
             : "-- raw sink désactivé (FLINK_ENABLE_RAW_SINK=false)";

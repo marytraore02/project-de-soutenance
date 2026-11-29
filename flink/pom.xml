@@ -112,6 +112,14 @@ under the License.
 			<scope>provided</scope>
 		</dependency>
 
+		<!-- Source: https://mvnrepository.com/artifact/name.nkonev.flink/flink-sql-connector-clickhouse -->
+		<dependency>
+			<groupId>name.nkonev.flink</groupId>
+			<artifactId>flink-sql-connector-clickhouse</artifactId>
+			<version>1.17.1-9</version>
+			<scope>provided</scope>
+		</dependency>
+
 
 		<!-- SLF4J API (nécessaire pour le logging) -->
 		<dependency>
