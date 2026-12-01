@@ -33,6 +33,11 @@ SQL_DIR="$ROOT_DIR/clickhouse/sql"
 CH_PORT=9002
 CH_USER="${CLICKHOUSE_USER:-default}"
 
+KAFKA_BOOTSTRAP="kafka:9092"
+KAFKA_TOPIC="${KAFKA_TOPIC_UX:-ux-events}"
+KAFKA_PARTITIONS="${KAFKA_PARTITIONS:-2}"
+KAFKA_REPLICATION="${KAFKA_REPLICATION:-1}"
+
 # ============================================================
 # FONCTIONS
 # ============================================================
@@ -74,6 +79,22 @@ check_container() {
         || fail "Conteneur '$container' indisponible."
 
     ok "$container"
+}
+
+kafka_topics() {
+    # Le binaire n'est pas au même endroit selon l'image Kafka
+    docker exec "$KAFKA" bash -c '
+        for bin in kafka-topics.sh kafka-topics \
+                   /opt/kafka/bin/kafka-topics.sh \
+                   /opt/bitnami/kafka/bin/kafka-topics.sh \
+                   /usr/bin/kafka-topics; do
+            if command -v "$bin" >/dev/null 2>&1; then
+                exec "$bin" "$@"
+            fi
+        done
+        echo "kafka-topics introuvable dans le conteneur" >&2
+        exit 127
+    ' _ "$@"
 }
 
 # ============================================================
@@ -156,6 +177,33 @@ do
 done
 
 ok "Base ux_analytics et objets SQL initialisés."
+
+info "Attente de la disponibilité du broker Kafka..."
+
+for attempt in {1..30}; do
+    if kafka_topics --bootstrap-server "$KAFKA_BOOTSTRAP" --list >/dev/null 2>&1; then
+        break
+    fi
+
+    [[ "$attempt" -lt 30 ]] || fail "Le broker Kafka ne répond pas."
+    sleep 2
+done
+
+ok "Broker Kafka accessible."
+
+info "Création du topic '$KAFKA_TOPIC' (si absent)..."
+
+kafka_topics --bootstrap-server "$KAFKA_BOOTSTRAP" \
+    --create --if-not-exists \
+    --topic "$KAFKA_TOPIC" \
+    --partitions "$KAFKA_PARTITIONS" \
+    --replication-factor "$KAFKA_REPLICATION" >/dev/null
+
+kafka_topics --bootstrap-server "$KAFKA_BOOTSTRAP" \
+    --describe --topic "$KAFKA_TOPIC" >/dev/null \
+    || fail "Le topic '$KAFKA_TOPIC' est introuvable après création."
+
+ok "Topic '$KAFKA_TOPIC' prêt (${KAFKA_PARTITIONS} partitions)."
 
 # ============================================================
 # 4. COPIE DES DEPENDANCES

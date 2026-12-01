@@ -40,84 +40,84 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 # la création du producteur et avant tout envoi de message.
 # ============================================================================
 
-def ensure_topic_exists(
-    bootstrap_servers: str,
-    topic: str,
-    partitions: int = 1,
-    replication_factor: int = 1,
-) -> None:
-    """Vérifie l'existence du topic et le crée si nécessaire.
+# def ensure_topic_exists(
+#     bootstrap_servers: str,
+#     topic: str,
+#     partitions: int = 1,
+#     replication_factor: int = 1,
+# ) -> None:
+#     """Vérifie l'existence du topic et le crée si nécessaire.
 
-    Compatible avec les différentes formes de retour de kafka-python :
-    certaines versions renvoient un objet de réponse, d'autres une structure
-    de dictionnaire. On ne suppose donc pas que create_topics() renvoie un
-    dictionnaire de futures indexé par le nom du topic.
-    """
-    if not bootstrap_servers:
-        raise SystemExit("ERREUR : KAFKA_BOOTSTRAP_SERVERS n'est pas renseigné.")
-    if not topic:
-        raise SystemExit("ERREUR : KAFKA_TOPIC_UX n'est pas renseigné.")
+#     Compatible avec les différentes formes de retour de kafka-python :
+#     certaines versions renvoient un objet de réponse, d'autres une structure
+#     de dictionnaire. On ne suppose donc pas que create_topics() renvoie un
+#     dictionnaire de futures indexé par le nom du topic.
+#     """
+#     if not bootstrap_servers:
+#         raise SystemExit("ERREUR : KAFKA_BOOTSTRAP_SERVERS n'est pas renseigné.")
+#     if not topic:
+#         raise SystemExit("ERREUR : KAFKA_TOPIC_UX n'est pas renseigné.")
 
-    try:
-        from kafka.admin import KafkaAdminClient, NewTopic
-        from kafka.errors import TopicAlreadyExistsError
-    except ImportError:
-        raise SystemExit(
-            "ERREUR : 'kafka-python' n'est pas installé.\n"
-            "Installez-le avec : pip install kafka-python"
-        )
+#     try:
+#         from kafka.admin import KafkaAdminClient, NewTopic
+#         from kafka.errors import TopicAlreadyExistsError
+#     except ImportError:
+#         raise SystemExit(
+#             "ERREUR : 'kafka-python' n'est pas installé.\n"
+#             "Installez-le avec : pip install kafka-python"
+#         )
 
-    admin_client = None
-    try:
-        admin_client = KafkaAdminClient(
-            bootstrap_servers=bootstrap_servers,
-            request_timeout_ms=30000,
-        )
+#     admin_client = None
+#     try:
+#         admin_client = KafkaAdminClient(
+#             bootstrap_servers=bootstrap_servers,
+#             request_timeout_ms=30000,
+#         )
 
-        # list_topics() renvoie les noms des topics déjà présents.
-        existing_topics = admin_client.list_topics()
-        if topic in existing_topics:
-            print(f"Topic '{topic}' existe déjà — aucune création nécessaire.")
-            return
+#         # list_topics() renvoie les noms des topics déjà présents.
+#         existing_topics = admin_client.list_topics()
+#         if topic in existing_topics:
+#             print(f"Topic '{topic}' existe déjà — aucune création nécessaire.")
+#             return
 
-        new_topic = NewTopic(
-            name=topic,
-            num_partitions=partitions,
-            replication_factor=replication_factor,
-        )
+#         new_topic = NewTopic(
+#             name=topic,
+#             num_partitions=partitions,
+#             replication_factor=replication_factor,
+#         )
 
-        try:
-            # Ne pas indexer le résultat avec [topic] : selon la version de
-            # kafka-python, create_topics() ne renvoie pas forcément des futures.
-            admin_client.create_topics([new_topic], timeout_ms=30000)
-            print(f"Demande de création du topic '{topic}' envoyée à Kafka.")
-        except TopicAlreadyExistsError:
-            # Possible si un autre processus a créé le topic entre les deux
-            # appels (list_topics et create_topics).
-            print(f"Topic '{topic}' vient d'être créé par un autre processus.")
+#         try:
+#             # Ne pas indexer le résultat avec [topic] : selon la version de
+#             # kafka-python, create_topics() ne renvoie pas forcément des futures.
+#             admin_client.create_topics([new_topic], timeout_ms=30000)
+#             print(f"Demande de création du topic '{topic}' envoyée à Kafka.")
+#         except TopicAlreadyExistsError:
+#             # Possible si un autre processus a créé le topic entre les deux
+#             # appels (list_topics et create_topics).
+#             print(f"Topic '{topic}' vient d'être créé par un autre processus.")
 
-        # Attendre que le topic soit visible dans les métadonnées du broker.
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            if topic in admin_client.list_topics():
-                print(f"✓ Topic '{topic}' est disponible.")
-                return
-            time.sleep(0.5)
+#         # Attendre que le topic soit visible dans les métadonnées du broker.
+#         deadline = time.monotonic() + 30
+#         while time.monotonic() < deadline:
+#             if topic in admin_client.list_topics():
+#                 print(f"✓ Topic '{topic}' est disponible.")
+#                 return
+#             time.sleep(0.5)
 
-        raise TimeoutError(
-            f"Le topic '{topic}' n'est pas apparu dans les métadonnées Kafka après 30 secondes."
-        )
+#         raise TimeoutError(
+#             f"Le topic '{topic}' n'est pas apparu dans les métadonnées Kafka après 30 secondes."
+#         )
 
-    except SystemExit:
-        raise
-    except Exception as exc:
-        raise SystemExit(
-            f"ERREUR : impossible de vérifier/créer le topic '{topic}' "
-            f"sur '{bootstrap_servers}' : {type(exc).__name__}: {exc}"
-        ) from exc
-    finally:
-        if admin_client is not None:
-            admin_client.close()
+#     except SystemExit:
+#         raise
+#     except Exception as exc:
+#         raise SystemExit(
+#             f"ERREUR : impossible de vérifier/créer le topic '{topic}' "
+#             f"sur '{bootstrap_servers}' : {type(exc).__name__}: {exc}"
+#         ) from exc
+#     finally:
+#         if admin_client is not None:
+#             admin_client.close()
 
 
 # ============================================================================
@@ -296,13 +296,13 @@ def main() -> None:
     file_format = detect_format(file_path, FILE_FORMAT)
     print(f"Lecture de '{file_path}' (format : {file_format})...")
 
-    # 1. Créer le topic (ou confirmer qu'il existe) AVANT de l'utiliser.
-    ensure_topic_exists(
-        BOOTSTRAP_SERVERS,
-        TOPIC,
-        partitions=TOPIC_PARTITIONS,
-        replication_factor=TOPIC_REPLICATION_FACTOR,
-    )
+    # # 1. Créer le topic (ou confirmer qu'il existe) AVANT de l'utiliser.
+    # ensure_topic_exists(
+    #     BOOTSTRAP_SERVERS,
+    #     TOPIC,
+    #     partitions=TOPIC_PARTITIONS,
+    #     replication_factor=TOPIC_REPLICATION_FACTOR,
+    # )
 
     # 2. Se connecter au producteur seulement après la vérification du topic.
     producer = build_kafka_producer(BOOTSTRAP_SERVERS)
