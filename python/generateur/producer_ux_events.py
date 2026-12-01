@@ -27,8 +27,8 @@ TOPIC = os.getenv("KAFKA_TOPIC_UX", "ux-events")
 KEY_FIELD = "session_id"
 BATCH_SIZE = 20
 SLEEP_SECONDS = 1
-TOPIC_PARTITIONS = 1
-TOPIC_REPLICATION_FACTOR = 1
+# TOPIC_PARTITIONS = 1
+# TOPIC_REPLICATION_FACTOR = 1
 
 CSV_INT_FIELDS = ["load_time_ms", "payload_size_kb", "http_status"]
 CSV_BOOL_FIELDS = ["is_offline_buffered"]
