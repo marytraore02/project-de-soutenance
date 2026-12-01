@@ -15,6 +15,8 @@ public class UxFrictionJob {
     private static final String KAFKA_BOOTSTRAP = env("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092");
     private static final String KAFKA_TOPIC = env("KAFKA_TOPIC_UX", "ux-events");
     private static final String KAFKA_GROUP = env("KAFKA_GROUP_ID", "flink-ux-analyzer");
+    // "latest-offset" : temps réel pur (ignore l'historique). "earliest-offset" : relit tout le topic.
+    private static final String KAFKA_STARTUP_MODE = env("KAFKA_STARTUP_MODE", "latest-offset");
     // private static final String CH_JDBC_URL = env("CLICKHOUSE_JDBC_URL", "jdbc:clickhouse://clickhouse:8123/ux_analytics");
     private static final String CH_JDBC_URL = env("CLICKHOUSE_JDBC_URL", "clickhouse://clickhouse:8123");
     private static final String CH_USER = env("CLICKHOUSE_USER", "default");
@@ -57,23 +59,22 @@ public class UxFrictionJob {
             "    payload_size_kb INT,",
             "    http_status INT,",
             "    is_offline_buffered BOOLEAN,",
-            "    -- Heure d'événement pour le traitement en temps d'événement (event time)",
-            "    event_time AS TO_TIMESTAMP(REPLACE(REPLACE(timestamp_client, 'T', ' '), 'Z', '')),",
-            "    -- Watermark : tolère jusqu'à 5 min de retard (coupures réseau 2G/3G simulées)",
-            "    WATERMARK FOR event_time AS event_time - INTERVAL '5' MINUTE",
+            "    -- Temps de traitement : horloge de Flink à la réception de l'événement.",
+            "    -- Pas de watermark : les fenêtres se ferment dès que le temps réel est écoulé.",
+            "    proc_time AS PROCTIME()",
             ") WITH (",
             "    'connector' = 'kafka',",
             "    'topic' = '" + KAFKA_TOPIC + "',",
             "    'properties.bootstrap.servers' = '" + KAFKA_BOOTSTRAP + "',",
             "    'properties.group.id' = '" + KAFKA_GROUP + "',",
-            "    'scan.startup.mode' = 'earliest-offset',",
+            "    'scan.startup.mode' = '" + KAFKA_STARTUP_MODE + "',",
             "    'format' = 'json',",
             "    'json.fail-on-missing-field' = 'false',",
             "    'json.ignore-parse-errors' = 'false'",
             ")");
     }
 
-    /* ─── DDL : sink JDBC ClickHouse — événements bruts ─── */
+    /* ─── DDL : sink ClickHouse — événements bruts ─── */
     private static String clickhouseRawSinkDdl() {
         return String.join("\n",
             "CREATE TABLE IF NOT EXISTS clickhouse_raw_sink (",
@@ -107,7 +108,7 @@ public class UxFrictionJob {
             ")");
     }
 
-    /* ─── DDL : sink JDBC ClickHouse — frictions détectées ─── */
+    /* ─── DDL : sink ClickHouse — frictions détectées ─── */
     private static String clickhouseFrictionSinkDdl() {
         return String.join("\n",
             "CREATE TABLE IF NOT EXISTS clickhouse_friction_sink (",
@@ -157,8 +158,8 @@ public class UxFrictionJob {
             "-- Règle 1 : Rage Clicks (≥ 4 clics sur un même élément, même session, fenêtre 10s)",
             "INSERT INTO clickhouse_friction_sink",
             "SELECT",
-            "    TUMBLE_START(event_time, INTERVAL '10' SECOND) AS window_start,",
-            "    TUMBLE_END(event_time, INTERVAL '10' SECOND)   AS window_end,",
+            "    TUMBLE_START(proc_time, INTERVAL '10' SECOND) AS window_start,",
+            "    TUMBLE_END(proc_time, INTERVAL '10' SECOND)   AS window_end,",
             "    session_id, country, network_type, operator,",
             "    page_url, element_id,",
             "    'RAGE_CLICK' AS friction_type,",
@@ -167,15 +168,15 @@ public class UxFrictionJob {
             "FROM kafka_ux_source",
             "WHERE event_type = 'click' AND element_id IS NOT NULL",
             "GROUP BY",
-            "    TUMBLE(event_time, INTERVAL '10' SECOND),",
+            "    TUMBLE(proc_time, INTERVAL '10' SECOND),",
             "    session_id, country, network_type, operator, page_url, element_id",
             "HAVING COUNT(*) >= 4;",
             "",
             "-- Règle 2 : Latence critique ou erreur HTTP",
             "INSERT INTO clickhouse_friction_sink",
             "SELECT",
-            "    TUMBLE_START(event_time, INTERVAL '10' SECOND) AS window_start,",
-            "    TUMBLE_END(event_time, INTERVAL '10' SECOND)   AS window_end,",
+            "    TUMBLE_START(proc_time, INTERVAL '10' SECOND) AS window_start,",
+            "    TUMBLE_END(proc_time, INTERVAL '10' SECOND)   AS window_end,",
             "    session_id, country, network_type, operator,",
             "    page_url, element_id,",
             "    'CRITICAL_LATENCY_OR_ERROR' AS friction_type,",
@@ -184,16 +185,17 @@ public class UxFrictionJob {
             "FROM kafka_ux_source",
             "WHERE load_time_ms > 5000 OR http_status >= 400",
             "GROUP BY",
-            "    TUMBLE(event_time, INTERVAL '10' SECOND),",
+            "    TUMBLE(proc_time, INTERVAL '10' SECOND),",
             "    session_id, country, network_type, operator, page_url, element_id;",
             "END");
     }
 
     public static void main(String[] args) throws Exception {
-        LOG.info("🚀 Démarrage de UxFrictionJob");
+        LOG.info("🚀 Démarrage de UxFrictionJob (temps de traitement)");
         LOG.info("   Kafka bootstrap   = {}", KAFKA_BOOTSTRAP);
         LOG.info("   Kafka topic       = {}", KAFKA_TOPIC);
         LOG.info("   Kafka group.id    = {}", KAFKA_GROUP);
+        LOG.info("   Kafka startup     = {}", KAFKA_STARTUP_MODE);
         LOG.info("   ClickHouse JDBC   = {}", CH_JDBC_URL);
         LOG.info("   Parallelism       = {}", PARALLELISM);
         LOG.info("   Checkpoint        = {} (EXACTLY_ONCE)", CHECKPOINT_INTERVAL);
@@ -208,7 +210,7 @@ public class UxFrictionJob {
         tEnv.getConfig().set("parallelism.default", String.valueOf(PARALLELISM));
         tEnv.getConfig().set("pipeline.name", "UX Frictions Analyzer");
 
-        // Checkpoints : indispensables pour un sink JDBC fiable en streaming (EXACTLY_ONCE)
+        // Checkpoints : indispensables pour un sink fiable en streaming (EXACTLY_ONCE)
         tEnv.getConfig().set("execution.checkpointing.interval", CHECKPOINT_INTERVAL);
         tEnv.getConfig().set("execution.checkpointing.mode", "EXACTLY_ONCE");
 
