@@ -247,6 +247,11 @@ def produce_events(producer, events, topic, key_field, batch_size, sleep_seconds
         producer.send(topic, key=key, value=event)
         sent += 1
         events_in_current_batch += 1
+        print(
+            f"[Événement {sent} → {topic}] "
+            f"{json.dumps(event, ensure_ascii=False)}",
+            flush=True,
+        )
 
         if sent % 1000 == 0:
             print(f"[Progression] {sent} événements envoyés vers '{topic}'.")
