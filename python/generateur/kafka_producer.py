@@ -42,7 +42,7 @@ TOPIC = os.getenv("KAFKA_TOPIC_UX")                   # Nom du topic Kafka cible
 KEY_FIELD = "session_id"                 # Champ utilisé comme clé Kafka
                                           # (garde les événements d'une même
                                           # session sur la même partition)
-BATCH_SIZE = 10000                         # Nombre d'événements envoyés avant
+BATCH_SIZE = 20                             # Nombre d'événements envoyés avant
                                           # de faire une pause (voir
                                           # SLEEP_SECONDS). Mettre un très
                                           # grand nombre pour désactiver le

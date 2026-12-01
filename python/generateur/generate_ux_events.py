@@ -41,7 +41,7 @@ from datetime import datetime, timedelta, timezone
 # script directement (aucun argument en ligne de commande n'est nécessaire).
 # ============================================================================
 
-NUM_EVENTS = 50000               # Nombre total d'événements à générer
+NUM_EVENTS = 100                     # Nombre total d'événements à générer
 START_DATE = "2026-11-01T08:00:00Z"  # Début de la période simulée (ISO8601)
 END_DATE = "2026-11-01T20:00:00Z"    # Fin de la période simulée (ISO8601)
 OUTPUT_FORMAT = "json"             # "json", "csv" ou "both"
