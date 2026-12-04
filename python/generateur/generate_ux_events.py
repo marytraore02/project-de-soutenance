@@ -45,7 +45,7 @@ NUM_EVENTS = 100                    # Nombre total d'événements à générer
 START_DATE = "2026-11-01T08:00:00Z"  # Début de la période simulée (ISO8601)
 END_DATE = "2026-11-01T20:00:00Z"    # Fin de la période simulée (ISO8601)
 OUTPUT_FORMAT = "json"             # "json", "csv" ou "both"
-OUTPUT_DIR = "./data"            # Dossier où seront créés les fichiers
+OUTPUT_DIR = "/home/mary/Documents/soutenance/project-de-soutenance/dataset/synthetique"  # Dossier où seront créés les fichiers
 SEED = None                        # Mettez un entier (ex: 42) pour obtenir
                                     # toujours exactement les mêmes données ;
                                     # laissez None pour un résultat différent

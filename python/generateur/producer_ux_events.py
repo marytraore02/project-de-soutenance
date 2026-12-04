@@ -20,7 +20,7 @@ load_dotenv()
 # CONFIGURATION
 # ============================================================================
 
-INPUT_FILE = Path("./data/ux_events.jsonl")  # Fichier généré en amont
+INPUT_FILE = Path("/home/mary/Documents/soutenance/project-de-soutenance/dataset/synthetique/ux_events.jsonl")  # Fichier généré en amont
 FILE_FORMAT = "json"                         # "auto", "json" ou "csv"
 BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 TOPIC = os.getenv("KAFKA_TOPIC_UX", "ux-events")

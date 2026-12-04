@@ -3,6 +3,11 @@ __pycahe__/
 __init__.py
 .ipynb_checkpoints/
 
+notebook/**/__pycache__/
+notebook/__pycahe__/
+notebook/__init__.py
+notebook/.ipynb_checkpoints/
+
 /dataset
 
 # ─── Environment & Secrets (CRITIQUE — ne jamais versionner) ─────────────────
@@ -56,7 +61,7 @@ flink/dependency-reduced-pom.xml
 flink/.flattened-pom.xml
 flink/*.class
 flink/*.jar
-flink/!.mvn/wrapper/*.jar
+flink/!.mvn/wrapper/*.
 
 # ─── IDEs ────────────────────────────────────────────────────────────────────
 .idea/
