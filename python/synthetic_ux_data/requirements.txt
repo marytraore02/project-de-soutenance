@@ -1,0 +1,9 @@
+# Indispensables (le générateur et les validateurs fonctionnent avec ces seules dépendances)
+numpy>=1.24
+PyYAML>=6.0
+# Optionnels
+pyarrow>=14        # sortie Parquet (Spark / ClickHouse / pandas)
+pandas>=2.0        # exploitation des fichiers (exemples du README)
+kafka-python>=2.0  # uniquement pour scripts/replay_to_kafka.py hors --dry-run
+pytest>=7          # facultatif : les tests utilisent unittest et s'exécutent aussi sans pytest
+# Faker n'est volontairement PAS requis : les identifiants sont des pseudonymes dérivés par hachage de la graine.

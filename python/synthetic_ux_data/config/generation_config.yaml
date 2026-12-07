@@ -1,0 +1,136 @@
+# =============================================================================
+# Configuration du générateur de données synthétiques UX (boutique fictive, XOF)
+# -----------------------------------------------------------------------------
+# Tous les paramètres ci-dessous sont des HYPOTHÈSES DE SIMULATION.
+# Ce ne sont PAS des statistiques réelles sur les consommateurs d'Afrique de
+# l'Ouest. Surcharge possible en ligne de commande :  --set a.b.c=valeur
+# =============================================================================
+
+seed: 42                  # graine principale : même graine + mêmes paramètres = même jeu de données
+catalog_seed: 7           # graine du catalogue produit (indépendante : permet de comparer plusieurs seeds sur un même catalogue)
+n_sessions: 5000          # nombre de sessions à générer
+period:
+  start: "2026-11-01"     # inclus, UTC
+  end: "2026-11-30"       # inclus, UTC
+
+output:
+  dir: "data"             # relatif à la racine du projet (ou chemin absolu)
+  jsonl: true
+  compress_jsonl: false   # true => events.jsonl.gz
+  parquet: true           # nécessite pyarrow (ignoré avec avertissement s'il est absent)
+  parquet_row_group_size: 100000
+  validate_after_generation: true
+
+# Répartition des scénarios (normalisée automatiquement si la somme != 1).
+# NB : dans un fichier --config, cette table REMPLACE celle-ci (pas de fusion) ; idem pour les autres tables de poids.
+# 45 % de parcours normaux / 55 % de parcours avec difficulté.
+scenario_mix:
+  S1_NORMAL: 0.45
+  S2_SEARCH_NO_RESULTS: 0.11
+  S3_FILTER_OVERRESTRICTION: 0.09
+  S4_SLOW_LOADING: 0.12
+  S5_ADD_TO_CART_FAILURE: 0.08
+  S6_CHECKOUT_FORM_DIFFICULTY: 0.08
+  S7_PAYMENT_FAILURE: 0.07
+
+population:
+  returning_session_share: 0.25      # part des sessions issues d'un utilisateur déjà vu
+  registered_user_share: 0.45        # utilisateurs disposant d'un compte (user_id)
+  logged_in_at_start_share: 0.70     # parmi les inscrits : connectés dès le début de session (sinon : au begin_checkout)
+  consent_analytics_share_web: 0.85
+  consent_analytics_share_app: 0.95
+  secondary_device_share: 0.20
+  platform_mix:
+    web_mobile: 0.42
+    android_app: 0.28
+    ios_app: 0.05
+    web_desktop: 0.20
+    web_tablet: 0.05
+  country_mix:                       # pays de la zone UEMOA (XOF)
+    CI: 0.26
+    SN: 0.22
+    ML: 0.14
+    BF: 0.12
+    BJ: 0.10
+    TG: 0.09
+    NE: 0.07
+
+arrivals:
+  # poids relatifs par heure UTC (0..23) et par jour de la semaine (lundi..dimanche)
+  hourly_weights: [0.4, 0.25, 0.2, 0.2, 0.25, 0.4, 0.8, 1.3, 1.8, 2.2, 2.4, 2.5,
+                   2.4, 2.3, 2.3, 2.4, 2.6, 2.8, 3.2, 3.6, 3.5, 2.8, 1.8, 0.9]
+  weekday_weights: [1.0, 1.0, 1.0, 1.05, 1.1, 1.25, 1.2]
+
+behavior:
+  natural_abandon_rate: 0.10         # S1 : abandon SANS friction (contrôle négatif). Mettre 0 pour des S1 100 % convertis.
+  post_recovery_abandon_rate: 0.12   # après récupération d'une difficulté : abandon ultérieur sans lien avec la difficulté
+  recovery_rate:                     # probabilité de surmonter la difficulté (avant ajustement par terminal)
+    S2_SEARCH_NO_RESULTS: 0.60
+    S3_FILTER_OVERRESTRICTION: 0.50
+    S4_SLOW_LOADING: 0.65
+    S5_ADD_TO_CART_FAILURE: 0.55
+    S6_CHECKOUT_FORM_DIFFICULTY: 0.60
+    S7_PAYMENT_FAILURE: 0.50
+  recovery_device_modifier: {mobile: -0.05, tablet: 0.0, desktop: 0.08}
+  device_speed: {mobile: 1.15, tablet: 1.0, desktop: 0.85}   # multiplicateur des temps de réflexion
+  p_search_suggestion: 0.25          # recherche choisie dans les suggestions plutôt que saisie
+  p_sort_change: 0.20
+  p_light_filter: 0.25               # 1 filtre "raisonnable" dans les parcours normaux
+  p_refine_search: 0.08              # reformulation d'une recherche qui avait déjà des résultats (S1)
+  p_back_navigation: {0: 0.75, 1: 0.20, 2: 0.05}   # nombre de retours arrière vers les résultats
+  p_second_item: 0.15
+  p_remove_item: 0.08                # (uniquement si 2 articles dans le panier)
+  p_skip_view_cart: 0.15             # "acheter maintenant" sans passer par le panier
+  p_quantity: {1: 0.75, 2: 0.18, 3: 0.07}
+  p_landing_home: 0.70
+  search_failures: {1: 0.50, 2: 0.32, 3: 0.18}      # S2 : nb de recherches infructueuses
+  filter_steps: {3: 0.60, 4: 0.40}                  # S3 : nb de filtres appliqués avant le goulot
+  atc_failures: {1: 0.35, 2: 0.35, 3: 0.20, 4: 0.10}  # S5 : nb d'échecs d'ajout
+  form_errors: {1: 0.40, 2: 0.35, 3: 0.20, 4: 0.05}   # S6 : nb d'erreurs de formulaire
+  payment_failures: {1: 0.55, 2: 0.30, 3: 0.15}       # S7 : nb d'échecs de paiement
+  slow_stage: {results: 0.5, product: 0.5}
+  slow_variant: {slow_load: 0.75, timeout_reload: 0.25}
+  shipping_mix: {livraison_domicile: 0.55, point_relais: 0.30, retrait_boutique: 0.15}
+  payment_mix:
+    mobile: {mobile_money: 0.60, cash_on_delivery: 0.34, card: 0.06}
+    tablet: {mobile_money: 0.50, cash_on_delivery: 0.30, card: 0.20}
+    desktop: {mobile_money: 0.40, cash_on_delivery: 0.35, card: 0.25}
+
+thresholds:
+  slow_load_ms: 3000                 # seuil de "chargement lent" (règle R03)
+  normal_max_load_ms: 2500           # plafond (doux) des chargements hors scénario S4 => pas de lenteur parasite
+  filter_final_results_max: 2        # S3 : nb de résultats restants "excessivement réduit"
+  rage_click_window_ms: 60000
+
+timing:                              # [médiane en ms, sigma log-normal] ; multiplié par device_speed
+  landing_to_search: [6000, 0.7]
+  no_result_pause: [5000, 0.6]
+  reformulate: [7000, 0.6]
+  filter_step: [5000, 0.6]
+  sort_step: [4000, 0.6]
+  results_to_select: [9000, 0.8]
+  back_nav: [6000, 0.6]
+  product_dwell: [18000, 0.7]
+  retry_click: [1500, 0.5]
+  to_cart: [4000, 0.6]
+  cart_to_checkout: [6000, 0.6]
+  shipping_form: [35000, 0.5]
+  form_correction: [15000, 0.5]
+  payment_choice: [14000, 0.5]
+  retry_pay: [9000, 0.5]
+  reload_wait: [4000, 0.5]
+  leave_pause: [4000, 0.6]
+
+shipping:
+  free_shipping_threshold_xof: 75000
+  vat_rate_percent: 18               # TVA incluse dans les prix (indicatif) -> champ `tax`
+
+delivery:                            # défauts de livraison des événements (anomalies VOLONTAIRES)
+  network_latency_ms_median: {wifi: 150, 4g: 300, 3g: 700}
+  late_arrival_rate: 0.03            # part d'événements reçus très en retard (=> désordre de réception)
+  late_delay_ms: {min: 10000, median: 120000, max: 1800000}
+  duplicate_rate: 0.012              # part d'événements ré-envoyés (même event_id)
+  duplicate_delay_ms: {min: 500, max: 30000}
+
+validation:
+  scenario_tolerance_sigma: 4        # tolérance (en écarts-types binomiaux) sur la distribution des scénarios
