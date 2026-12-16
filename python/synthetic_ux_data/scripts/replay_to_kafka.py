@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Rejoue events.jsonl(.gz) vers Kafka (clé = session_id pour conserver l'ordre par session dans une partition).
 
-NE DÉMARRE AUCUN SERVICE : il faut que Kafka tourne déjà. Par défaut le topic est `ux-events`
-(différent de `ux-events` pour ne pas mélanger ce schéma avec celui d'un pipeline existant).
+NE DÉMARRE AUCUN SERVICE : il faut que Kafka tourne déjà. Le topic `ux-events` ne transporte
+que le schéma canonique B (plat) consommé par ClickHouse et Flink : les événements schéma A
+(générateur) sont donc CONVERTIS A -> B par défaut (src/schema_transform.py).
+`--passthrough` envoie le fichier tel quel (schéma A) — à réserver à un topic schéma A dédié
+(ex. ux-events-v1) alimentant une table ux_synth, JAMAIS le topic canonique.
 
 Exemples :
   python scripts/replay_to_kafka.py --input data/raw/events.jsonl --dry-run --limit 3
@@ -16,6 +19,11 @@ import json
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
+
+# Transformateur A -> B canonique (src/schema_transform.py)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from schema_transform import to_canonical  # noqa: E402
 
 
 def opener(path):
@@ -34,7 +42,14 @@ def main():
     ap.add_argument("--speed", type=float, default=0.0, help="0 = le plus vite possible ; N>0 = N fois le temps réel (d'après collector_timestamp)")
     ap.add_argument("--limit", type=int, default=0, help="nombre maximal de messages (0 = tous)")
     ap.add_argument("--dry-run", action="store_true", help="affiche les messages au lieu de les envoyer")
+    ap.add_argument("--passthrough", action="store_true",
+                    help="envoie le schéma A tel quel (topic dédié uniquement, ex. ux-events-v1)")
     a = ap.parse_args()
+
+    if a.passthrough and a.topic == "ux-events":
+        print("⚠️  --passthrough vers le topic canonique 'ux-events' : seuls des événements "
+              "schéma B y sont acceptés (Flink/CH échoueraient). Choisis un topic dédié "
+              "(ex. ux-events-v1) ou retire --passthrough.", file=sys.stderr)
 
     producer = None
     if not a.dry_run:
@@ -55,10 +70,13 @@ def main():
                 delay = (ts - ts0) / 1000.0 / a.speed - (time.time() - t0)
                 if delay > 0:
                     time.sleep(delay)
+            # Conversion A -> B canonique (sauf passthrough explicite) : le topic ne
+            # transporte que le schéma plat consommé par ClickHouse et Flink.
+            payload = line.strip() if a.passthrough else json.dumps(to_canonical(rec), ensure_ascii=False)
             if a.dry_run:
-                print(f"key={rec['session_id']} value={line.strip()[:200]}...")
+                print(f"key={rec['session_id']} value={payload[:200]}...")
             else:
-                producer.send(a.topic, key=key, value=line.strip().encode("utf-8"))
+                producer.send(a.topic, key=key, value=payload.encode("utf-8"))
             sent += 1
             if a.limit and sent >= a.limit:
                 break

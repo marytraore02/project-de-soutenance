@@ -3,6 +3,10 @@
 
 Lit un fichier JSONL ou CSV et envoie ses événements vers Kafka.
 Le topic cible est créé automatiquement s'il n'existe pas encore.
+
+Le topic ux-events transporte le schéma riche du générateur JSONL (schéma A),
+tel que produit par python/synthetic_ux_data/data/raw/events.jsonl.
+Aucune conversion A -> B n'est effectuée : les événements sont envoyés tels quels.
 """
 
 import csv
@@ -14,21 +18,17 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 # ============================================================================
 # CONFIGURATION
 # ============================================================================
 
-INPUT_FILE = Path("/home/mary/Documents/soutenance/project-de-soutenance/dataset/synthetique/ux_events.jsonl")  # Fichier généré en amont
+INPUT_FILE = Path("/home/mary/Documents/soutenance/project-de-soutenance/python/synthetic_ux_data/data/raw/events.jsonl")
 FILE_FORMAT = "json"                         # "auto", "json" ou "csv"
-BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
-TOPIC = os.getenv("KAFKA_TOPIC_UX", "ux-events")
+BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS")
+TOPIC = os.getenv("KAFKA_TOPIC_UX")
 KEY_FIELD = "session_id"
 BATCH_SIZE = 20
 SLEEP_SECONDS = 1
-# TOPIC_PARTITIONS = 1
-# TOPIC_REPLICATION_FACTOR = 1
 
 CSV_INT_FIELDS = ["load_time_ms", "payload_size_kb", "http_status"]
 CSV_BOOL_FIELDS = ["is_offline_buffered"]
@@ -47,7 +47,7 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 #     replication_factor: int = 1,
 # ) -> None:
 #     """Vérifie l'existence du topic et le crée si nécessaire.
-
+#
 #     Compatible avec les différentes formes de retour de kafka-python :
 #     certaines versions renvoient un objet de réponse, d'autres une structure
 #     de dictionnaire. On ne suppose donc pas que create_topics() renvoie un
@@ -57,7 +57,7 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 #         raise SystemExit("ERREUR : KAFKA_BOOTSTRAP_SERVERS n'est pas renseigné.")
 #     if not topic:
 #         raise SystemExit("ERREUR : KAFKA_TOPIC_UX n'est pas renseigné.")
-
+#
 #     try:
 #         from kafka.admin import KafkaAdminClient, NewTopic
 #         from kafka.errors import TopicAlreadyExistsError
@@ -66,26 +66,26 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 #             "ERREUR : 'kafka-python' n'est pas installé.\n"
 #             "Installez-le avec : pip install kafka-python"
 #         )
-
+#
 #     admin_client = None
 #     try:
 #         admin_client = KafkaAdminClient(
 #             bootstrap_servers=bootstrap_servers,
 #             request_timeout_ms=30000,
 #         )
-
+#
 #         # list_topics() renvoie les noms des topics déjà présents.
 #         existing_topics = admin_client.list_topics()
 #         if topic in existing_topics:
 #             print(f"Topic '{topic}' existe déjà — aucune création nécessaire.")
 #             return
-
+#
 #         new_topic = NewTopic(
 #             name=topic,
 #             num_partitions=partitions,
 #             replication_factor=replication_factor,
 #         )
-
+#
 #         try:
 #             # Ne pas indexer le résultat avec [topic] : selon la version de
 #             # kafka-python, create_topics() ne renvoie pas forcément des futures.
@@ -95,7 +95,7 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 #             # Possible si un autre processus a créé le topic entre les deux
 #             # appels (list_topics et create_topics).
 #             print(f"Topic '{topic}' vient d'être créé par un autre processus.")
-
+#
 #         # Attendre que le topic soit visible dans les métadonnées du broker.
 #         deadline = time.monotonic() + 30
 #         while time.monotonic() < deadline:
@@ -103,11 +103,11 @@ CSV_BOOL_FIELDS = ["is_offline_buffered"]
 #                 print(f"✓ Topic '{topic}' est disponible.")
 #                 return
 #             time.sleep(0.5)
-
+#
 #         raise TimeoutError(
 #             f"Le topic '{topic}' n'est pas apparu dans les métadonnées Kafka après 30 secondes."
 #         )
-
+#
 #     except SystemExit:
 #         raise
 #     except Exception as exc:
@@ -242,6 +242,8 @@ def produce_events(producer, events, topic, key_field, batch_size, sleep_seconds
     start_time = time.time()
 
     for event in events:
+        # Le topic ux-events transporte le schéma riche A tel quel (events.jsonl).
+        # Aucune conversion n'est effectuée ici : l'événement est envoyé tel quel.
         raw_key = event.get(key_field)
         key = str(raw_key) if raw_key is not None else None
         producer.send(topic, key=key, value=event)
@@ -296,7 +298,7 @@ def main() -> None:
     file_format = detect_format(file_path, FILE_FORMAT)
     print(f"Lecture de '{file_path}' (format : {file_format})...")
 
-    # # 1. Créer le topic (ou confirmer qu'il existe) AVANT de l'utiliser.
+    # 1. Créer le topic (ou confirmer qu'il existe) AVANT de l'utiliser.
     # ensure_topic_exists(
     #     BOOTSTRAP_SERVERS,
     #     TOPIC,

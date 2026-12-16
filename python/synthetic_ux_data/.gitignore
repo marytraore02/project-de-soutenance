@@ -1,0 +1,65 @@
+# ─── Données générées (générées par le générateur) ─────────────────────────────
+data/
+data_*/
+data_*/**
+!data/.gitkeep
+
+# ─── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ─── Environnement & secrets ───────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+credentials.json
+service-account*.json
+secrets/
+
+# ─── Tests & couverture ────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+*.exec
+.junit.xml
+
+# ─── Linters & outils statiques ────────────────────────────────────────────────
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# ─── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+*.log.*
+logs/
+
+# ─── Fichiers système ──────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+*.bak
+*.backup
+*.orig
+*.tmp
+
+# ─── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
