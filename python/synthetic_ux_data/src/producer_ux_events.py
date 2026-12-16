@@ -24,8 +24,8 @@ from dotenv import load_dotenv
 
 INPUT_FILE = Path("/home/mary/Documents/soutenance/project-de-soutenance/python/synthetic_ux_data/data/raw/events.jsonl")
 FILE_FORMAT = "json"                         # "auto", "json" ou "csv"
-BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS")
-TOPIC = os.getenv("KAFKA_TOPIC_UX")
+BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092")
+TOPIC = os.getenv("KAFKA_TOPIC_UX", "ux-events")
 KEY_FIELD = "session_id"
 BATCH_SIZE = 20
 SLEEP_SECONDS = 1
