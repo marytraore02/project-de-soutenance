@@ -3,7 +3,10 @@ data/
 data_*/
 data_*/**
 !data/.gitkeep
-
+tests/
+tests*/
+tests*/**
+!tests/.gitkeep
 # ─── Python ────────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]

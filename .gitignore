@@ -9,6 +9,8 @@ notebook/__init__.py
 notebook/.ipynb_checkpoints/
 
 /dataset
+/python/synthetic_ux_data
+
 
 # ─── Environment & Secrets (CRITIQUE — ne jamais versionner) ─────────────────
 .env
