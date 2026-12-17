@@ -53,11 +53,12 @@ python/synthetic_ux_data/
 python/db/
 
 
-flink/target/
-flink/target/*
-flink/packages/
+
 
 # ─── Java / Maven ────────────────────────────────────────────────────────────
+flink/target/
+flink/target/*
+# flink/packages/
 flink/target/
 flink/!.mvn/wrapper/maven-wrapper.jar
 flink/!**/src/main/**/target/
