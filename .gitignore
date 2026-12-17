@@ -9,7 +9,6 @@ notebook/__init__.py
 notebook/.ipynb_checkpoints/
 
 /dataset
-/python/synthetic_ux_data
 
 
 # ─── Environment & Secrets (CRITIQUE — ne jamais versionner) ─────────────────
@@ -50,11 +49,7 @@ python/**/__pycache__/
 python/__pycahe__/
 python/__init__.py
 python/.ipynb_checkpoints/
-
-python/generateur/
-
-python/synthetic_ux_data/src/__init__.py
-python/synthetic_ux_data/src/__pycache__
+python/synthetic_ux_data/
 
 
 flink/target/
