@@ -50,6 +50,7 @@ python/__pycahe__/
 python/__init__.py
 python/.ipynb_checkpoints/
 python/synthetic_ux_data/
+python/db/
 
 
 flink/target/
