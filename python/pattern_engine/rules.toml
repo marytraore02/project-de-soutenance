@@ -1,0 +1,51 @@
+# Catalogue des motifs, indépendant du jeu de données : les règles parlent d'actions logiques
+# (view, add, remove, complete) définies par le profil du jeu.
+# Chaque règle porte ses paramètres modifiables ; ce fichier est conservé avec les résultats pour la reproductibilité.
+# Les motifs sont INSPIRÉS de Shah (2008) ; ce sont des signaux indirects, jamais des frictions confirmées.
+#
+# key = niveau d'analyse : ["case", "item"] = couple (session, produit) ; ["case"] = session entière.
+
+[[rule]]
+id = "repeated_view"
+priority = "P1/P2"
+type = "repetition"             # répétition d'une action sur la même clé
+key = ["case", "item"]
+action = "view"
+until = "add"                   # on compte avant la première occurrence de cette action ; "has_until" indique si elle existe
+min_count = [2, 3, 4]           # seuils testés (analyse de sensibilité)
+interpretation = "Revisite d'un même produit : intérêt répété, comparaison ou hésitation possible. Pas une friction confirmée."
+
+[[rule]]
+id = "add_then_remove"
+priority = "P1"
+type = "cancellation"           # une action suivie, sur la même clé, de l'action qui l'annule
+key = ["case", "item"]
+action = "add"
+cancelled_by = "remove"
+# max_delay_s = 3600            # optionnel : délai maximal entre les deux
+interpretation = "Retrait d'un produit après ajout : reconsidération possible ; peut être une décision normale."
+
+[[rule]]
+id = "add_remove_add"
+priority = "P1"
+type = "oscillation"            # alternance de deux actions sur la même clé
+key = ["case", "item"]
+sequence = ["add", "remove", "add"]
+interpretation = "Modification répétée du panier pour un produit. Aucune cause psychologique ou UX n'est attribuée."
+
+[[rule]]
+id = "cart_without_observed_purchase"
+priority = "P2"
+type = "no_outcome"             # une action sans résultat observé ensuite sur la même clé
+key = ["case", "item"]
+action = "add"
+outcome = "complete"
+interpretation = "Ajout sans achat observé du même produit dans la même session ; pas un abandon certain (l'achat peut avoir lieu dans une autre session)."
+
+[[rule]]
+id = "item_alternation"
+priority = "P3"
+type = "item_return"            # retour vers un élément déjà consulté après un autre élément, dans un même cas
+key = ["case"]
+action = "view"
+interpretation = "Comparaison ou exploration de produits ; motif exploratoire, jamais une alerte autonome."

@@ -11,6 +11,7 @@ notebook/.ipynb_checkpoints/
 /dataset
 
 
+
 # ─── Environment & Secrets (CRITIQUE — ne jamais versionner) ─────────────────
 .env
 .env.*
@@ -51,6 +52,13 @@ python/__init__.py
 python/.ipynb_checkpoints/
 python/synthetic_ux_data/
 python/db/
+python/data/
+python/pattern_engine/**/__pycache__/
+python/pattern_engine/__pycahe__/
+python/pattern_engine/__init__.py
+python/pattern_engine/.ipynb_checkpoints/
+python/rees46/__pycache__/
+python/tests/__pycache__/
 
 
 

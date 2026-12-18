@@ -1,0 +1,30 @@
+# Profil d'un jeu de données : relie les rôles logiques du moteur aux colonnes et valeurs du jeu.
+# Ajouter un nouveau jeu = écrire un profil comme celui-ci, sans modifier le code du moteur.
+
+[dataset]
+name = "rees46_multicategory"
+description = "REES46, eCommerce behavior data from multi-category store (octobre et novembre 2019 audités)"
+
+# rôle logique -> colonne du fichier d'événements. Seuls case, item, timestamp et action sont obligatoires.
+[columns]
+timestamp      = "event_time"
+action         = "event_type"
+case           = "user_session"    # identifiant de cas (session)
+item           = "product_id"      # élément suivi dans une session (produit)
+user           = "user_id"
+category       = "category_id"
+category_label = "category_code"
+price          = "price"
+source_row     = "source_row"      # numéro de ligne dans le fichier source (traçabilité)
+
+# action logique -> valeur de la colonne "action" dans ce jeu.
+# Une action absente du jeu (ici aucune occurrence de remove) reste déclarée : ses règles donnent 0 résultat.
+[actions]
+view     = "view"
+add      = "cart"
+remove   = "remove_from_cart"
+complete = "purchase"
+
+# Départage de deux événements de même horodatage (convention documentée, pas un ordre causal prouvé)
+[ordering]
+tie_break = ["view", "add", "remove", "complete"]
