@@ -71,3 +71,14 @@ python -m pattern_engine.evaluate data/processed/clean_events_2019-10.parquet \
   --profile pattern_engine/profiles/rees46.toml | tee evaluation_2019-10.txt
 python -m pattern_engine.evaluate data/processed/clean_events_2019-11.parquet \
   --profile pattern_engine/profiles/rees46.toml | tee evaluation_2019-11.txt
+
+
+
+python -m rees46.sample_events data/processed/clean_events_2019-10.parquet --percent 2
+python -m rees46.run_detection data/processed/clean_events_2019-10_sample2pct.parquet   # référence Python (adapter les options habituelles)
+python -m rees46.producer_rees46_events data/processed/clean_events_2019-10_sample2pct.parquet --dry-run
+
+
+docker exec -i <conteneur_clickhouse> clickhouse-client --multiquery < clickhouse/sql/rees46_schema.sql
+python -m rees46.producer_rees46_events data/processed/clean_events_2019-10_sample2pct.parquet --create-topic
+docker exec -i <conteneur_clickhouse> clickhouse-client --multiquery < clickhouse/sql/rees46_checks.sql

@@ -59,7 +59,7 @@ def read_parquet(path, columns=None):
 def in_sample(sessions, percent):
     """Vrai pour les lignes dont la session tombe dans l'échantillon (sessions vides exclues)."""
     bucket = pd.util.hash_pandas_object(sessions, index=False).to_numpy() % 10_000
-    return (bucket < int(percent * 100)) & sessions.notna().to_numpy()
+    return (bucket < round(percent * 100)) & sessions.notna().to_numpy()   # round : 0.29 * 100 = 28.999… en flottant
 
 
 def convert_chunk(chunk, row_numbers, invalid):
