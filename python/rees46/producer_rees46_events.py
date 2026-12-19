@@ -205,6 +205,7 @@ def main():
     parser.add_argument("--allow-nonempty", action="store_true", help="envoyer même si le topic contient déjà des messages")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
+    logging.getLogger("kafka").setLevel(logging.ERROR)   # kafka-python 3.x journalise chaque connexion et des avertissements sans gravité
 
     if not args.events_path.is_file():
         log.error("Fichier introuvable : %s", args.events_path)
@@ -235,7 +236,13 @@ def main():
 
     producer = build_producer(args.bootstrap_servers)
     start = time.time()
-    sent, errors = send_all(producer, args.topic, build_messages(df, ts), ts, Pacer(args.speed, int(ts[0])), len(df))
+    try:
+        sent, errors = send_all(producer, args.topic, build_messages(df, ts), ts, Pacer(args.speed, int(ts[0])), len(df))
+    except KeyboardInterrupt:
+        producer.close(timeout=5)
+        print(f"\nENVOI INTERROMPU : le topic '{args.topic}' contient un envoi PARTIEL. Le supprimer et le recréer avant de relancer "
+              "(sinon le producteur refusera de repartir, et ClickHouse aurait des données incomplètes).")
+        sys.exit(130)
     producer.close()
     elapsed = time.time() - start
     print(f"\n=== Envoi terminé : {sent:,} messages vers '{args.topic}' ({args.bootstrap_servers}) en {elapsed:.0f} s "

@@ -1,0 +1,15 @@
+04:02:36 INFO Lecture de data/processed/clean_events_2019-10_sample2pct.parquet
+04:02:36 INFO 846,131 événements utilisés sur 846,131 ; actions ignorées : aucune
+=== Détections : clean_events_2019-10_sample2pct.parquet (190,646 lignes) ===
+repeated_view                      détections     158,311  cas      77,837  éléments    35,001  délai médian 59.0  p90 475.0
+    seuil >= 2 : 158,311  (avec 'until' observé : 3,553 ; sans : 154,758)
+    seuil >= 3 : 48,243  (avec 'until' observé : 1,503 ; sans : 46,740)
+    seuil >= 4 : 19,061  (avec 'until' observé : 709 ; sans : 18,352)
+add_then_remove                    détections           0  cas           0  éléments         0  délai médian None  p90 None
+add_remove_add                     détections           0  cas           0  éléments         0  délai médian None  p90 None
+cart_without_observed_purchase     détections       6,527  cas       6,089  éléments     1,702  délai médian 0.0  p90 62.0
+item_alternation                   détections      25,808  cas      25,808  éléments         0  délai médian 0.0  p90 625.0
+
+Résultats : data/processed/pattern_matches_clean_events_2019-10_sample2pct.parquet
+Traçabilité : data/processed/pattern_run_clean_events_2019-10_sample2pct.json
+Durée : 1 s   Pic de mémoire : 521 Mo
