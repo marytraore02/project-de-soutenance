@@ -1,0 +1,19 @@
+# Indicateurs descriptifs : indépendants du jeu de données (actions logiques du profil).
+# Les délais se mesurent entre le PREMIER événement de chaque action d'un couple (case, item).
+# Un long délai n'est jamais qualifié de friction : les seuils des règles se choisissent à partir
+# de ces distributions, puis par analyse de sensibilité.
+
+# actions dont on mesure l'écart entre répétitions (même case, même item)
+repeat_gaps = ["view"]
+
+[[interval]]
+from = "view"
+to = "add"
+
+[[interval]]
+from = "add"
+to = "remove"
+
+[[interval]]
+from = "add"
+to = "complete"

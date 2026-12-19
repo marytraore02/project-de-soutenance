@@ -28,3 +28,6 @@ complete = "purchase"
 # Départage de deux événements de même horodatage (convention documentée, pas un ordre causal prouvé)
 [ordering]
 tie_break = ["view", "add", "remove", "complete"]
+
+[analysis]
+price_bounds = [68.68, 165.56, 360.34]

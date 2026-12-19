@@ -1,0 +1,11 @@
+# Évaluation de l'association entre une exposition et un résultat observé, par mois.
+# Descriptive : une association n'est jamais présentée comme une preuve de causalité UX.
+
+action = "view"            # action dont on compte les répétitions (exposition)
+outcome = "complete"       # résultat observé : achat du même produit dans la même session
+thresholds = [2, 3, 4]     # nombres de vues dans la fenêtre comparés (analyse de sensibilité)
+# Délais de repère en secondes : la fenêtre d'exposition court depuis la première vue du couple.
+# Le premier est le principal (rapport détaillé) ; les suivants servent à l'analyse de sensibilité.
+# Repères tirés des distributions d'octobre : écart médian entre vues 44 s, 95e centile 555 s.
+landmarks_s = [600, 300, 1800]
+min_cell = 5               # effectif minimal de chaque case du tableau 2x2 pour calculer odds ratio et khi-deux
