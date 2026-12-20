@@ -3,7 +3,7 @@
 # run-rees46-job.sh — Compile et lance le job REES46 sur le cluster Flink local
 # ============================================================================
 # Objectif : exécuter le job de détection de motifs REES46
-# (classe principale : com.demo.flink.rees46.Rees46PatternJob), qui lit les
+# (classe principale : com.demo.flink.Rees46PatternJob), qui lit les
 # événements du topic Kafka "rees46-events", applique la CEP Flink et écrit
 # les correspondances trouvées dans la table ClickHouse "rees46.pattern_matches".
 #
@@ -49,7 +49,7 @@ CH_ARGS=(--port "$CH_PORT" --user "$CH_USER") # arguments communs à clickhouse-
 
 # --- Artefact à déployer ------------------------------------------------------
 JAR="$FLINK_DIR/target/flink-1.0-SNAPSHOT.jar" # JAR produit par Maven (étape 2)
-MAIN_CLASS="com.demo.flink.rees46.Rees46PatternJob" # point d'entrée du job
+MAIN_CLASS="com.demo.flink.Rees46PatternJob" # point d'entrée du job
 # Identifiant unique de cette exécution (horodatage UTC) : sert à isoler les
 # lignes écrites par CE run dans ClickHouse (colonne run_id) et permet la
 # comparaison avec le moteur Python.
