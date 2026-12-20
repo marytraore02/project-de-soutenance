@@ -21,8 +21,10 @@ SELECT count() - uniqExact(source_row) AS duplicate_events FROM rees46.events;
 SELECT user_session, count() AS n, min(source_row) AS first_row, max(source_row) AS last_row
 FROM rees46.events GROUP BY user_session ORDER BY n DESC LIMIT 5;
 
--- 5. Détections (quand le job Flink aura écrit) : à comparer à la synthèse de run_detection.
+-- 5. Détections écrites par le job Flink, par run : à comparer à la synthèse de run_detection (cible exacte).
+--    Chaque lancement du job porte un run_id ; un run interrompu ou refait donne un autre run_id (jamais mélanger deux runs).
 SELECT
+    run_id,
     pattern_id,
     count()                         AS matches,
     uniqExact(user_session)         AS cases,
@@ -31,8 +33,8 @@ SELECT
     countIf(event_count >= 3)       AS at_least_3,
     countIf(event_count >= 4)       AS at_least_4
 FROM rees46.pattern_matches
-GROUP BY pattern_id
-ORDER BY pattern_id;
+GROUP BY run_id, pattern_id
+ORDER BY run_id, pattern_id;
 
 -- 6. OPTIONNEL, à lancer SEUL (clickhouse-client --port 9002 -q "...") : état des consommateurs Kafka.
 --    Les colonnes varient selon la version de ClickHouse ; ici, version 25.6. Un compteur d'exceptions à 0 = tout va bien.
